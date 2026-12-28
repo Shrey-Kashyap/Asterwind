@@ -1,28 +1,25 @@
 # Asterwind
 
-**Carry the light.** A quiet, original browser game about exploring three mountain skies at your own pace.
+**Carry the light.** A quiet, original browser game set above mountain ridges at twilight.
 
-[Play Asterwind](https://shrey-kashyap.github.io/Asterwind/)
+[Play Asterwind on GitHub Pages](https://shrey-kashyap.github.io/Asterwind/)
 
-## How to play
+Guide a glowing ember through 18 sky rings. The sky changes from twilight to starlight and aurora as you progress.
 
-- Explore **The Grove**, **Dusk Vale** and **Aurora Reach**; find six stars in each, in any order.
-- On mobile, tap anywhere to fly toward it, or drag to steer. On desktop, click or drag, or use arrow keys / WASD to move in all four directions.
-- Stars remain available until you collect them. There is no timer or forced scrolling.
-- Violet wisps dim one of your three sparks. Visit the glowing sanctuary or use the Return to sanctuary button to restore them. Losing all three returns you to the sanctuary without taking away collected stars.
-- Each chapter is complete only when you gather all six stars. Complete all three to gather all 18.
-- Pause at any time. Turn on sound for an original, softly synthesized wind soundscape and glass-like cues.
+- **Desktop:** hold Space or Up Arrow to rise; Down Arrow to descend faster; release to glide.
+- **Mobile:** hold Rise or Descend, or hold the game area to rise.
+- Each missed ring costs one of your three sparks and returns later in the journey. Collect all 18 to win.
+- Pause with Escape or the Pause button. Ambient sound is optional.
+- Your personal best is stored locally on your device.
 
 ## Run locally
 
-Clone or download this repository and open `index.html` in a modern browser. No build step, backend, API key, external image, music, or code dependencies.
+Open `index.html` in a modern browser. No dependencies, build step, API key or backend required.
 
 ## Deployment
 
-GitHub Pages uses GitHub Actions; the deployment workflow publishes the static game from the main branch.
+GitHub Pages uses GitHub Actions to publish the static game.
 
 ## Design
 
-A responsive Canvas world with touch-first free exploration, layered mountain landscapes, gradually changing palettes, drifting wisps, constellation drawings, aurora, and soft particle effects. Audio is generated locally using Web Audio and is opt-in. Reduced-motion preferences suppress nonessential effects.
-
-Original gameplay, visuals, and sound design.
+Original Canvas scenery, a changing night sky, auroras, glowing gates and an ember trail. Audio is synthesized locally after the sound toggle is enabled. Reduced-motion preferences suppress nonessential trails and flashes. No external image, music or code dependencies.
