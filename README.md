@@ -6,10 +6,10 @@
 
 Guide a glowing ember through 18 sky rings. The sky changes from twilight to starlight and aurora as you progress.
 
-- **Desktop:** hold Space or Up Arrow to rise; Down Arrow to descend faster; release to glide.
+- **Desktop:** hold Space, W or Up Arrow to rise; S or Down Arrow to descend faster; release to glide.
 - **Mobile:** hold Rise or Descend, or hold the game area to rise.
 - Each missed ring costs one of your three sparks and returns later in the journey. Collect all 18 to win.
-- Pause with Escape or the Pause button. Ambient sound is optional.
+- Pause with Escape, P or the Pause button; resuming gives a short countdown, and you can start over from the pause screen. Ambient sound is optional.
 - Your personal best is stored locally on your device.
 
 ## Run locally
