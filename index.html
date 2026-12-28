@@ -37,6 +37,7 @@
  .touch-best{text-align:right;white-space:nowrap;color:var(--muted);font-size:10px;line-height:1.4;min-width:63px}
  .touch-best strong{font-size:20px;font-weight:650;color:var(--ink)}
 }
+@media (max-width:430px){.brand h1{font-size:20px}.sigil{display:none}.tools .tool{font-size:11px;padding-inline:8px}}
 @media (max-width:350px){.brand h1{font-size:21px}.sigil{display:none}.tool{padding-inline:9px}.touch-best{min-width:53px}}
 @media (max-height:500px) and (orientation:landscape){
  header{padding-block:2px}.brand h1{font-size:23px}
@@ -48,13 +49,13 @@
 </style>
 </head>
 <body>
-<header><div class="brand"><span class="sigil" aria-hidden="true">✧</span><div><h1>Asterwind</h1><small>Carry the light</small></div></div><div class="tools"><button class="tool" id="sound" aria-pressed="false" aria-label="Enable ambient sound">Sound off</button><button class="tool" id="pause" aria-label="Pause game" disabled>Pause</button></div></header>
+<header><div class="brand"><span class="sigil" aria-hidden="true">✧</span><div><h1>Asterwind</h1><small>Carry the light</small></div></div><div class="tools"><button class="tool" id="theme" aria-label="Change sky theme">Sky: Auto</button><button class="tool" id="sound" aria-pressed="false" aria-label="Enable ambient sound">Sound off</button><button class="tool" id="pause" aria-label="Pause game" disabled>Pause</button></div></header>
 <main>
 <section class="stage" id="stage" aria-label="Asterwind game arena">
 <canvas id="sky" aria-label="A glowing ember flying through mountain skies"></canvas>
 <div class="hud"><div class="hudBox"><div class="hudLabel">Stars gathered</div><div class="hudValue"><span id="score">0</span> <small>/ 18</small></div></div><div class="hudBox right"><div class="hudLabel">Sparks remaining</div><div class="heart" id="lives">✦ ✦ ✦</div></div></div>
 <div class="hint" id="hint" aria-live="polite"></div><div class="energy"><div class="energyLabel"><span>Wind reserve</span><span id="percent">100%</span></div><div class="track"><div class="fill" id="fill"></div></div></div>
-<div class="overlay" id="overlay"><div class="panel"><div class="kicker" id="kicker">An after-dark ritual</div><h2 id="heading">Let the wind carry you.</h2><p id="copy">Guide an ember through 18 sky rings. Hold to rise or descend. Missed stars return later; you have three sparks.</p><button id="play" class="primary">Begin journey</button><button id="restart" class="secondary" hidden>Start over</button><div class="instructions"><span class="desktop-copy"><span class="key">↑</span> / <span class="key">↓</span> to steer</span><span class="touch-copy">Use the rise and descend buttons.</span><span>Release to glide.</span></div></div></div>
+<div class="overlay" id="overlay"><div class="panel"><div class="kicker" id="kicker">An after-dark ritual</div><h2 id="heading">Let the wind carry you.</h2><p id="copy">Guide an ember through 18 sky rings. Hold to rise or descend. Reach all 18 to bring the dawn. Catch shooting stars to refill your wind, and drift clear of black holes.</p><button id="play" class="primary">Begin journey</button><button id="restart" class="secondary" hidden>Start over</button><div class="instructions"><span class="desktop-copy"><span class="key">↑</span> / <span class="key">↓</span> to steer</span><span class="touch-copy">Use the rise and descend buttons.</span><span>Release to glide.</span></div></div></div>
 </section>
 <div class="flight-controls"><button id="lift" class="lift" disabled aria-label="Hold to rise, release to glide">↑ Rise<span>Hold to lift</span></button><button id="dive" class="lift" disabled aria-label="Hold to descend">↓ Descend<span>Release to glide</span></button><div class="touch-best">Your best<br><strong id="mobile-best">0</strong> / 18</div></div>
 <div class="subbar"><span><strong>↑ Rise</strong> · <strong>↓ Descend</strong> · Release to glide</span><span>Personal best: <strong id="best">0</strong> / 18 · <span id="phase">Twilight</span></span></div>
@@ -64,7 +65,7 @@
 'use strict';
 const $=id=>document.getElementById(id),canvas=$('sky'),ctx=canvas.getContext('2d'),stage=$('stage');
 const TOTAL=18, H=600, margin=85, prefersReduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
-let W=1000, dpr=1, last=0, time=0, soundOn=false,audio=null,ambient=null,ambientGain=null, held=false, diving=false, mode='ready', best=0, startBest=0, flash=0, messageTimer=0, grace=0;
+let W=1000, dpr=1, last=0, time=0, soundOn=false,audio=null,ambient=null,ambientGain=null,padGain=null, held=false, diving=false, mode='ready', best=0, startBest=0, flash=0, messageTimer=0, grace=0;
 try{best=Math.min(TOTAL,Math.max(0,Number(localStorage.getItem('asterwind-best'))||0))}catch{}
 $('best').textContent=best;
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n)), lerp=(a,b,t)=>a+(b-a)*t;
@@ -75,9 +76,31 @@ let state={scroll:0,y:270,vy:0,energy:1,score:0,lives:3,passed:0,created:0,retri
 const px=()=>W*.25;
 function resize(){const r=stage.getBoundingClientRect();if(!r.width||!r.height)return;const before=px();dpr=Math.min(devicePixelRatio||1,2);canvas.width=Math.round(r.width*dpr);canvas.height=Math.round(r.height*dpr);W=H*r.width/r.height;if(mode==='playing'||mode==='paused')state.scroll+=before-px();}
 new ResizeObserver(resize).observe(stage);resize();
-function gameReset(){state={scroll:0,y:270,vy:0,energy:1,score:0,lives:3,passed:0,created:0,retries:0,gates:[],trail:[],nextGate:px()+Math.min(300,W*.55),seed:rng(83)};held=false;diving=false;flash=0;messageTimer=0;grace=0;spawn();updateUI()}
+const THEMES={
+twilight:{name:'Twilight',sky:['#132a2b','#3a5353','#a9a493'],glow:'#e1d4b34a',ridges:['#3b5551','#304a46','#253e3c','#1c3330'],moon:'#efe6c9',aurora:0},
+nebula:{name:'Nebula',sky:['#141231','#3a2d5c','#8a6a8e'],glow:'#c79be04a',ridges:['#453b63','#372f55','#2a2445','#1e1a34'],moon:'#eadcf5',aurora:0},
+aurora:{name:'Aurora',sky:['#06181f','#1d4a4a','#4f8a74'],glow:'#6eeab24a',ridges:['#27504c','#1f4341','#183635','#112928'],moon:'#dcf5e8',aurora:.55},
+ocean:{name:'Deep sea',sky:['#06142a','#123a5c','#3f7f95'],glow:'#7fd0e84a',ridges:['#1f4a63','#193c53','#132f43','#0d2233'],moon:'#d8f0fa',aurora:.2},
+dawn:{name:'Dawn',sky:['#2b2d52','#a0687a','#f0bd8c'],glow:'#ffd2a066',ridges:['#765a6b','#5d485c','#47384b','#33293a'],moon:'#fff0d6',aurora:0}};
+const CHOICES=['auto',...Object.keys(THEMES)];
+let choice='auto';try{const c=localStorage.getItem('asterwind-theme');if(CHOICES.includes(c))choice=c}catch{}
+const themeKey=()=>choice!=='auto'?choice:mode==='won'?'dawn':state.score<6?'twilight':state.score<12?'nebula':'aurora';
+let shooting=null,nextShoot=5,hole=null,wishes=0,nextChime=0;
+function extras(dt){const s=state,x=s.scroll+px();
+ nextShoot-=dt;if(!shooting&&nextShoot<=0){shooting={x:s.scroll+W+30,y:100+Math.random()*250,vx:-90,vy:28}}
+ if(shooting){const t=shooting;t.x+=t.vx*dt;t.y+=t.vy*dt;const caught=Math.hypot(t.x-x,t.y-s.y)<30;if(caught){wishes++;s.energy=1;flash=.8;tone(true);announce('Wish caught ✧ '+wishes+' · wind restored')}if(caught||t.x<s.scroll-80){shooting=null;nextShoot=6+Math.random()*6}}
+ // A black hole sits between two rings from the fifth ring on. It tugs and drains wind, never takes a spark.
+ const i=s.gates.findIndex((g,n)=>n>0&&g.i>=4&&g.i%3===1&&!g.holed);
+ if(!hole&&i>0){const a=s.gates[i-1],b=s.gates[i];b.holed=true;const mid=(a.y+b.y)/2;const hx=(a.x+b.x)/2;if(hx>s.scroll+W)hole={x:hx,y:mid<290?mid+145:mid-145}}
+ if(hole){const dx=hole.x-x,dy=hole.y-s.y,d=Math.hypot(dx,dy);if(d<130)s.vy+=dy/(d||1)*(1-d/130)*260*dt;if(d<30){s.energy=clamp(s.energy-dt*1.5,0,1);announce('The void drains your wind')}if(hole.x<s.scroll-150)hole=null}
+}
+function drawExtras(){
+ if(hole){const x=hole.x-state.scroll,y=hole.y;glow(x,y,110,'#8d6bd455');ctx.fillStyle='#05040a';ctx.beginPath();ctx.arc(x,y,20,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#c9a9f0aa';ctx.lineWidth=2;for(let k=0;k<3;k++){const a=(prefersReduced?0:time*(.9-k*.2))+k*2;ctx.beginPath();ctx.ellipse(x,y,28+k*11,10+k*5,-.35,a,a+4);ctx.stroke()}}
+ if(shooting){const x=shooting.x-state.scroll,y=shooting.y;const g=ctx.createLinearGradient(x,y,x+75,y-23);g.addColorStop(0,'#fff6d0');g.addColorStop(1,'transparent');ctx.strokeStyle=g;ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+75,y-23);ctx.stroke();glow(x,y,22,'#fff1bbaa');ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(x,y,3.5,0,Math.PI*2);ctx.fill()}
+}
+function gameReset(){shooting=null;nextShoot=5;hole=null;wishes=0;state={scroll:0,y:270,vy:0,energy:1,score:0,lives:3,passed:0,created:0,retries:0,gates:[],trail:[],nextGate:px()+Math.min(300,W*.55),seed:rng(83)};held=false;diving=false;flash=0;messageTimer=0;grace=0;spawn();updateUI()}
 function spawn(){while(state.gates.length<5&&state.nextGate<state.scroll+W+420&&state.created<TOTAL+state.retries){const i=state.created++;const prev=state.gates.at(-1)?.y??270;const y=i===0?270:clamp(prev+(state.seed()-.5)*(160+i*3),125,455);const r=clamp(83-i*.90,66,83);state.gates.push({x:state.nextGate,y,r,hit:false,i});state.nextGate+=Math.max(240,310-i*2.5)}}
-function updateUI(){$('score').textContent=state.score;$('lives').textContent=Array.from({length:3},(_,i)=>i<state.lives?'✦':'·').join(' ');$('fill').style.width=(100*state.energy).toFixed(0)+'%';$('percent').textContent=Math.round(state.energy*100)+'%';$('phase').textContent=state.score<6?'Twilight':state.score<12?'Starfall':'Aurora';$('best').textContent=best;$('mobile-best').textContent=best}
+function updateUI(){$('score').textContent=state.score;$('lives').textContent=Array.from({length:3},(_,i)=>i<state.lives?'✦':'·').join(' ');$('fill').style.width=(100*state.energy).toFixed(0)+'%';$('percent').textContent=Math.round(state.energy*100)+'%';$('phase').textContent=THEMES[themeKey()].name;$('best').textContent=best;$('mobile-best').textContent=best}
 function announce(text){$('hint').textContent=text;$('hint').classList.add('on');messageTimer=1.6}
 // Original, non-musical wind ambience. Audio is strictly opt-in.
 function initAudio(){
@@ -90,15 +113,20 @@ function initAudio(){
  ambient=audio.createBufferSource();ambient.buffer=buffer;ambient.loop=true;
  const filter=audio.createBiquadFilter();filter.type='lowpass';filter.frequency.value=520;filter.Q.value=.25;
  ambientGain=audio.createGain();ambientGain.gain.value=0;ambient.connect(filter).connect(ambientGain).connect(audio.destination);ambient.start();
+ // Slow, soft chord pad that swells like breathing (about six cycles a minute).
+ const swell=audio.createGain();swell.gain.value=.7;const lfo=audio.createOscillator(),depth=audio.createGain();lfo.frequency.value=.1;depth.gain.value=.3;lfo.connect(depth).connect(swell.gain);lfo.start();
+ for(const f of [130.81,196,261.63,329.63]){const o=audio.createOscillator(),g=audio.createGain();o.frequency.value=f;g.gain.value=.022;o.connect(g).connect(swell);o.start()}
+ padGain=audio.createGain();padGain.gain.value=0;swell.connect(padGain).connect(audio.destination);
 }
 function syncAudio(){
  if(!audio||!ambientGain)return;const t=audio.currentTime;ambientGain.gain.cancelScheduledValues(t);
  ambientGain.gain.setTargetAtTime(soundOn&&mode==='playing'&&!document.hidden ? .44 : 0,t,.38);
+ padGain.gain.cancelScheduledValues(t);padGain.gain.setTargetAtTime(soundOn&&mode==='playing'&&!document.hidden?1:0,t,.8);
 }
 function tone(success){
  if(!soundOn||!audio||audio.state!=='running')return;try{
- const osc=audio.createOscillator(),gain=audio.createGain(),t=audio.currentTime;osc.type='sine';osc.frequency.setValueAtTime(success?523:220,t);
- osc.frequency.exponentialRampToValueAtTime(success?587:196,t+.35);
+ const osc=audio.createOscillator(),gain=audio.createGain(),t=audio.currentTime;osc.type='sine';const f=success?[523,587,659,784,880][nextChime++%5]:220;osc.frequency.setValueAtTime(f,t);
+ osc.frequency.exponentialRampToValueAtTime(success?f:196,t+.35);
  gain.gain.setValueAtTime(.0001,t);gain.gain.exponentialRampToValueAtTime(success ? .038 : .018,t+.075);gain.gain.exponentialRampToValueAtTime(.0001,t+.72);osc.connect(gain).connect(audio.destination);osc.start(t);osc.stop(t+.74);
  }catch{}
 }
@@ -106,21 +134,21 @@ function saveBest(){if(state.score>best){best=state.score;try{localStorage.setIt
 function showOverlay(k,h,c,b){$('kicker').textContent=k;$('heading').textContent=h;$('copy').textContent=c;$('play').textContent=b;$('restart').hidden=mode!=='paused';$('overlay').hidden=false;setHeld(false);$('lift').disabled=true;$('dive').disabled=true;syncAudio()}
 function start(){startBest=best;gameReset();mode='playing';$('overlay').hidden=true;$('pause').disabled=false;$('pause').textContent='Pause';$('pause').setAttribute('aria-label','Pause game');$('lift').disabled=false;$('dive').disabled=false;$('play').blur();syncAudio();announce('Follow the glowing rings');}
 function pause(){if(mode==='playing'){mode='paused';$('pause').textContent='Resume';$('pause').setAttribute('aria-label','Resume game');showOverlay('Journey paused','A moment of stillness.','Your ember is safe. Continue whenever you are ready.','Resume journey')}else if(mode==='paused'){mode='playing';$('overlay').hidden=true;$('pause').textContent='Pause';$('pause').setAttribute('aria-label','Pause game');$('lift').disabled=false;$('dive').disabled=false;grace=1.5;state.vy=0;setHeld(false);$('pause').blur();$('play').blur();syncAudio()}}
-function finish(won){mode=won?'won':'lost';const record=state.score>startBest;saveBest();updateUI();showOverlay(won?'Constellation complete':'The ember rests',won?'The sky remembers.':'A little light remains.',won?'You crossed the mountain skies and gathered '+state.score+' of '+TOTAL+' stars.':'You gathered '+state.score+' stars. Ride the wind a little differently on your next journey.','Fly again');if(record)$('kicker').textContent='New personal best';$('pause').textContent='Pause';$('pause').disabled=true}
+function finish(won){mode=won?'won':'lost';const record=state.score>startBest;saveBest();updateUI();showOverlay(won?'Constellation complete':'The ember rests',won?'The sky remembers.':'A little light remains.',won?'Dawn is here. You gathered '+state.score+' of '+TOTAL+' stars and caught '+wishes+' wishes.':'You gathered '+state.score+' stars. Ride the wind a little differently on your next journey.','Fly again');if(record)$('kicker').textContent='New personal best';$('pause').textContent='Pause';$('pause').disabled=true}
 function update(dt){if(grace>0){grace-=dt;if(grace>0){const n='Resuming in '+Math.ceil(grace/.5);if($('hint').textContent!==n)announce(n);return}announce('Fly')}const s=state;const speed=(116+Math.min(s.passed,17)*2.5)*clamp(W/670,.66,1);s.scroll+=speed*dt;let lifting=held&&s.energy>.008;if(lifting){s.energy=clamp(s.energy-dt*.24,0,1);s.vy-=dt*320}else{s.energy=clamp(s.energy+dt*.19,0,1);s.vy+=dt*(diving?380:152)}s.vy=clamp(s.vy,-185,185);s.y=clamp(s.y+s.vy*dt,margin,H-80);if(s.y===margin&&s.vy<0||s.y===H-80&&s.vy>0)s.vy*=.1;
-for(const g of s.gates){if(!g.hit&&g.x<=s.scroll+px()){g.hit=true;const hit=Math.abs(s.y-g.y)<g.r-5;s.passed++;if(hit){s.score++;flash=1;saveBest();tone(true);announce(s.score===TOTAL?'A perfect constellation!':'✦  Starlight gathered')}else{s.lives--;s.retries++;tone(false);announce(s.lives===1?'Missed. Last spark!':'Missed. '+s.lives+' sparks left; the star returns')}if(s.lives<=0||s.score===TOTAL){finish(s.score===TOTAL);return}}}s.gates=s.gates.filter(g=>g.x>s.scroll-120);spawn();if(!prefersReduced){s.trail.push({x:s.scroll+px(),y:s.y,age:0});if(s.trail.length>46)s.trail.shift();for(const p of s.trail)p.age+=dt;s.trail=s.trail.filter(p=>p.age<.65)}flash=Math.max(0,flash-dt*2);messageTimer=Math.max(0,messageTimer-dt);if(!messageTimer)$('hint').classList.remove('on');updateUI();}
+for(const g of s.gates){if(!g.hit&&g.x<=s.scroll+px()){g.hit=true;const hit=Math.abs(s.y-g.y)<g.r-5;s.passed++;if(hit){s.score++;flash=1;saveBest();tone(true);announce(s.score===TOTAL?'A perfect constellation!':'✦  Starlight gathered')}else{s.lives--;s.retries++;tone(false);announce(s.lives===1?'Missed. Last spark!':'Missed. '+s.lives+' sparks left; the star returns')}if(s.lives<=0||s.score===TOTAL){finish(s.score===TOTAL);return}}}s.gates=s.gates.filter(g=>g.x>s.scroll-120);spawn();if(!prefersReduced){s.trail.push({x:s.scroll+px(),y:s.y,age:0});if(s.trail.length>46)s.trail.shift();for(const p of s.trail)p.age+=dt;s.trail=s.trail.filter(p=>p.age<.65)}extras(dt);flash=Math.max(0,flash-dt*2);messageTimer=Math.max(0,messageTimer-dt);if(!messageTimer)$('hint').classList.remove('on');updateUI();}
 function glow(x,y,r,color){const grad=ctx.createRadialGradient(x,y,0,x,y,r);grad.addColorStop(0,color);grad.addColorStop(1,'transparent');ctx.fillStyle=grad;ctx.fillRect(x-r,y-r,r*2,r*2)}
 function ridge(base,amp,freq,offset,color){ctx.beginPath();ctx.moveTo(0,H);for(let x=-30;x<=W+30;x+=12){let v=x+state.scroll*offset;let y=base-Math.abs(Math.sin(v*freq)+.46*Math.sin(v*freq*2.13+1.9)+.18*Math.sin(v*freq*4.7))*amp;ctx.lineTo(x,y)}ctx.lineTo(W,H);ctx.closePath();ctx.fillStyle=color;ctx.fill()}
-function render(){ctx.setTransform(canvas.width/W,0,0,canvas.height/H,0,0);ctx.clearRect(0,0,W,H);const p=state.score/TOTAL;
-const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#132a2b');g.addColorStop(.50,p>.55?'#244947':'#3a5353');g.addColorStop(1,p>.55?'#52786c':'#a9a493');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
-glow(W*.77,174,Math.max(W*.34,240),p>.55?'#6eaa924a':'#e1d4b34a');
-const moonX=W*.77,moonY=121;glow(moonX,moonY,83,'#e4e0be22');ctx.beginPath();ctx.arc(moonX,moonY,24,0,Math.PI*2);ctx.fillStyle='#efe6c9';ctx.fill();ctx.beginPath();ctx.arc(moonX+9,moonY-7,23,0,Math.PI*2);ctx.fillStyle='#284344';ctx.fill();
+function render(){ctx.setTransform(canvas.width/W,0,0,canvas.height/H,0,0);ctx.clearRect(0,0,W,H);const p=state.score/TOTAL,T=THEMES[themeKey()];
+const g=ctx.createLinearGradient(0,0,0,H);T.sky.forEach((c,i)=>g.addColorStop(i/2,c));ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+glow(W*.77,174,Math.max(W*.34,240),T.glow);
+const moonX=W*.77,moonY=121;glow(moonX,moonY,83,'#e4e0be22');ctx.beginPath();ctx.arc(moonX,moonY,24,0,Math.PI*2);ctx.fillStyle=T.moon;ctx.fill();ctx.beginPath();ctx.arc(moonX+9,moonY-7,23,0,Math.PI*2);ctx.fillStyle=T.sky[1];ctx.fill();
 for(const s of stars){const x=(s.x*W-state.scroll*.028%W+W)%W;ctx.globalAlpha=s.a*(.5+.5*p)*(prefersReduced?1:.8+.2*Math.sin(time*1.4+s.phase));ctx.fillStyle='#fff9e5';ctx.beginPath();ctx.arc(x,s.y*H,s.r,0,Math.PI*2);ctx.fill()}ctx.globalAlpha=1;
-if(p>.45){ctx.save();ctx.globalAlpha=(p-.45)*.8;for(let j=0;j<3;j++){ctx.beginPath();for(let x=0;x<=W;x+=12){const y=120+j*35+Math.sin(x*.008+time*.14+j*.9)*45+Math.sin(x*.018+j)*18;x===0?ctx.moveTo(x,y):ctx.lineTo(x,y)}ctx.strokeStyle=j===0?'#9dd3b5':j===1?'#80b9b4':'#b6e6b0';ctx.lineWidth=14+j*12;ctx.shadowBlur=35;ctx.shadowColor='#9ac8b1';ctx.stroke()}ctx.restore()}
-ridge(430,100,.0055,.10,'#3b5551');ridge(485,115,.007,.22,'#304a46');ridge(549,105,.010,.38,'#253e3c');ridge(614,82,.014,.58,'#1c3330');
+if(T.aurora){ctx.save();ctx.globalAlpha=T.aurora*.6;for(let j=0;j<3;j++){ctx.beginPath();for(let x=0;x<=W;x+=12){const y=120+j*35+Math.sin(x*.008+time*.14+j*.9)*45+Math.sin(x*.018+j)*18;x===0?ctx.moveTo(x,y):ctx.lineTo(x,y)}ctx.strokeStyle=j===0?'#9dd3b5':j===1?'#80b9b4':'#b6e6b0';ctx.lineWidth=14+j*12;ctx.shadowBlur=35;ctx.shadowColor='#9ac8b1';ctx.stroke()}ctx.restore()}
+ridge(430,100,.0055,.10,T.ridges[0]);ridge(485,115,.007,.22,T.ridges[1]);ridge(549,105,.010,.38,T.ridges[2]);ridge(614,82,.014,.58,T.ridges[3]);
 if(!prefersReduced){ctx.save();ctx.strokeStyle='#b8f0db26';ctx.lineWidth=1;for(let i=0;i<8;i++){const x=((i*183+time*26-state.scroll*.18)%(W+100)+W+100)%(W+100)-50,y=100+(i*77)%410;ctx.beginPath();ctx.moveTo(x,y);ctx.quadraticCurveTo(x+35,y-7,x+70,y);ctx.stroke()}ctx.restore()}
 for(const g of state.gates){if(g.hit)continue;const x=g.x-state.scroll;if(x<-120||x>W+130)continue;const active=g.i===state.passed;ctx.save();ctx.globalAlpha=active?1:.55;glow(x,g.y,g.r*1.6,'#e7d99c2b');ctx.beginPath();ctx.ellipse(x,g.y,19,g.r,0,0,Math.PI*2);ctx.strokeStyle=active?'#f6d897':'#9bb7bf';ctx.lineWidth=active?3.5:2;ctx.shadowBlur=active?16:5;ctx.shadowColor='#ffe0a0';ctx.stroke();ctx.shadowBlur=0;ctx.beginPath();ctx.arc(x,g.y,4,0,Math.PI*2);ctx.fillStyle='#fff7dc';ctx.fill();ctx.restore()}
-for(let i=0;i<state.trail.length;i++){const a=state.trail[i],alpha=(1-a.age/.65)*.8;ctx.globalAlpha=Math.max(0,alpha);ctx.fillStyle='#e6d1a0';ctx.beginPath();ctx.arc(a.x-state.scroll,a.y,1+2*alpha,0,Math.PI*2);ctx.fill()}ctx.globalAlpha=1;
+drawExtras();for(let i=0;i<state.trail.length;i++){const a=state.trail[i],alpha=(1-a.age/.65)*.8;ctx.globalAlpha=Math.max(0,alpha);ctx.fillStyle='#e6d1a0';ctx.beginPath();ctx.arc(a.x-state.scroll,a.y,1+2*alpha,0,Math.PI*2);ctx.fill()}ctx.globalAlpha=1;
 const x=px(),y=state.y+(mode==='ready'?Math.sin(time*1.5)*8:0);glow(x,y,flash>0?75:45,'#f4dca95c');ctx.save();ctx.translate(x,y);ctx.rotate(clamp(state.vy/400,-.45,.45));ctx.beginPath();ctx.moveTo(20,0);ctx.quadraticCurveTo(0,-22,-17,0);ctx.quadraticCurveTo(0,12,20,0);ctx.fillStyle='#e9d5a8';ctx.shadowBlur=18;ctx.shadowColor='#ffd7a0';ctx.fill();ctx.beginPath();ctx.moveTo(18,0);ctx.lineTo(-10,-3);ctx.lineTo(-4,8);ctx.closePath();ctx.fillStyle='#fff1bb';ctx.fill();ctx.restore();
 if(flash>0&&!prefersReduced){ctx.globalAlpha=flash*.045;ctx.fillStyle='#fff6d3';ctx.fillRect(0,0,W,H);ctx.globalAlpha=1}
 }
@@ -128,6 +156,8 @@ function frame(now){const dt=Math.min(.04,(now-last)/1000||0);last=now;time+=dt;
 function setHeld(value){held=mode==='playing'&&value;if(held||mode!=='playing')setDive(false);if(!held&&mode!=='playing')activePointer=null;$('lift').classList.toggle('active',held)}
 function setDive(value){diving=mode==='playing'&&value;if(diving)setHeld(false);$('dive').classList.toggle('active',diving)}
 $('restart').addEventListener('click',()=>{$('restart').blur();start()});$('play').addEventListener('click',()=>mode==='paused'?pause():start());$('pause').addEventListener('click',pause);
+const themeLabel=()=>$('theme').textContent='Sky: '+(choice==='auto'?'Auto':THEMES[choice].name);themeLabel();
+$('theme').addEventListener('click',()=>{choice=CHOICES[(CHOICES.indexOf(choice)+1)%CHOICES.length];try{localStorage.setItem('asterwind-theme',choice)}catch{}themeLabel();$('phase').textContent=THEMES[themeKey()].name;$('theme').blur()});
 $('sound').addEventListener('click',async()=>{
  soundOn=!soundOn;$('sound').textContent=soundOn?'Sound on':'Sound off';$('sound').setAttribute('aria-pressed',String(soundOn));$('sound').setAttribute('aria-label',soundOn?'Disable ambient sound':'Enable ambient sound');
  if(soundOn){try{initAudio();if(audio?.state==='suspended')await audio.resume();if(soundOn)tone(true)}catch{soundOn=false;$('sound').textContent='Sound unavailable';$('sound').setAttribute('aria-pressed','false');$('sound').setAttribute('aria-label','Enable ambient sound')}}

@@ -4,8 +4,9 @@
 
 [Play Asterwind on GitHub Pages](https://shrey-kashyap.github.io/Asterwind/)
 
-Guide a glowing ember through 18 sky rings. The sky changes from twilight to starlight and aurora as you progress.
+Guide a glowing ember through 18 sky rings. The sky moves from twilight to nebula to aurora as you progress, and to dawn when you win. You can also pick a sky.
 
+- Catch shooting stars to refill your wind. Black holes tug at you and drain wind, but never take a spark.
 - **Desktop:** hold Space, W or Up Arrow to rise; S or Down Arrow to descend faster; release to glide.
 - **Mobile:** hold Rise or Descend, or hold the game area to rise.
 - Each missed ring costs one of your three sparks and returns later in the journey. Collect all 18 to win.
