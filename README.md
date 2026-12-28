@@ -1,29 +1,28 @@
 # Asterwind
 
-**Carry the light.** A quiet, original browser game set above mountain ridges at twilight.
+**Carry the light.** A quiet, original browser game about exploring three mountain skies at your own pace.
 
-Guide a glowing ember through 18 sky rings. Hold to rise on a thermal; release to descend and restore your wind reserve. The sky changes from twilight to starlight to aurora as the journey progresses.
+[Play Asterwind](https://shrey-kashyap.github.io/Asterwind/)
 
-## Play
+## How to play
 
-[Play Asterwind on GitHub Pages](https://shrey-kashyap.github.io/Asterwind/) (once Pages is enabled).
-
-- **Desktop:** hold Space or Up Arrow to rise; release to glide.
-- **Mobile:** press and hold the game area, then release.
-- Gather as many stars as possible and cross all 18 rings before losing your three sparks.
-- Pause with Escape or the Pause button. Sound effects are optional.
-- Your personal best is stored locally on your device.
+- Explore **The Grove**, **Dusk Vale** and **Aurora Reach**; find six stars in each, in any order.
+- On mobile, tap anywhere to fly toward it, or drag to steer. On desktop, click or drag, or use arrow keys / WASD to move in all four directions.
+- Stars remain available until you collect them. There is no timer or forced scrolling.
+- Violet wisps dim one of your three sparks. Visit the glowing sanctuary or use the Return to sanctuary button to restore them. Losing all three returns you to the sanctuary without taking away collected stars.
+- Each chapter is complete only when you gather all six stars. Complete all three to gather all 18.
+- Pause at any time. Turn on sound for an original, softly synthesized wind soundscape and glass-like cues.
 
 ## Run locally
 
-Download or clone this repository and open `index.html` in a modern browser. No dependencies, build step, API key, backend, or network connection needed.
+Clone or download this repository and open `index.html` in a modern browser. No build step, backend, API key, external image, music, or code dependencies.
 
-## Deploy on GitHub Pages
+## Deployment
 
-Open **Settings → Pages**, then under **Build and deployment** choose **GitHub Actions** as the source. The included workflow publishes the single-file game automatically on pushes to main. If workflows are disabled or Pages has not been configured, enable them in repository settings and run **Deploy Asterwind** manually from Actions.
+GitHub Pages uses GitHub Actions; the deployment workflow publishes the static game from the main branch.
 
 ## Design
 
-The artwork is generated in Canvas: parallax mountain ridges, a changing night sky, aurora, stars, glowing sky gates and an ember trail. Gameplay uses momentum, a rechargeable thermal reserve and timing. Sound effects are synthesized locally only after the sound toggle is enabled. Reduced-motion preferences remove nonessential trails and ambient movement.
+A responsive Canvas world with touch-first free exploration, layered mountain landscapes, gradually changing palettes, drifting wisps, constellation drawings, aurora, and soft particle effects. Audio is generated locally using Web Audio and is opt-in. Reduced-motion preferences suppress nonessential effects.
 
-No external image, music or code dependencies. Original gameplay, graphics and interface.
+Original gameplay, visuals, and sound design.
